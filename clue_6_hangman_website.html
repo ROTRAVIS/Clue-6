@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clue #6 — Rogan's Scavenger Hunt</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            background: radial-gradient(circle at top right, #1e2952 0%, #0d1326 55%, #070913 100%);
+            overflow-x: hidden;
+        }
+        .font-vip {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+        .font-editorial {
+            font-family: 'Playfair Display', serif;
+        }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in-up {
+            animation: fadeInUp 0.5s ease-out both;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            15%, 45%, 75% { transform: translateX(-6px); }
+            30%, 60%, 90% { transform: translateX(6px); }
+        }
+        .animate-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+    </style>
+</head>
+<body class="text-slate-100 flex flex-col min-h-screen relative">
+
+    <!-- Fireworks Celebration Canvas -->
+    <canvas id="fireworks-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-30 hidden"></canvas>
+
+    <!-- Subtle Top Bar -->
+    <header class="w-full px-5 py-4 flex items-center justify-between max-w-4xl mx-auto z-20">
+        <div class="flex items-center gap-2 text-xs font-vip font-semibold tracking-widest uppercase text-yellow-300">
+            <span class="w-2.5 h-2.5 rounded-full bg-yellow-400 animate-pulse shadow-[0_0_8px_rgba(250,204,21,0.8)]"></span>
+            <span>Clue #6 • Hangman</span>
+        </div>
+        <button id="open-edit-btn" type="button"
+            class="px-3.5 py-1.5 rounded-full bg-yellow-400/15 hover:bg-yellow-400/25 border border-yellow-300/30 text-xs font-semibold text-yellow-100 transition cursor-pointer">
+            Customize Clue
+        </button>
+    </header>
+
+    <!-- Main Centered Game Card -->
+    <main class="flex-1 flex items-center justify-center p-4 sm:p-6 z-10">
+        <!-- Decorative background glows -->
+        <div class="fixed w-96 h-96 bg-red-700/15 rounded-full blur-3xl -top-10 -right-10 pointer-events-none"></div>
+        <div class="fixed w-80 h-80 bg-yellow-500/10 rounded-full blur-3xl bottom-0 left-0 pointer-events-none"></div>
+
+        <!-- Hangman Game View -->
+        <section id="game-card" class="w-full max-w-xl animate-fade-in-up">
+            <div class="rounded-3xl bg-[#101830]/90 border border-yellow-400/25 backdrop-blur-xl shadow-2xl p-6 sm:p-8">
+                <div class="text-center mb-5">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-yellow-500/15 border border-yellow-400/30 text-yellow-300 text-[11px] font-vip font-semibold uppercase tracking-[0.2em] mb-2">
+                        Rogan's Scavenger Hunt
+                    </span>
+                    <h1 id="game-title" class="font-vip text-3xl sm:text-4xl font-bold text-amber-50 mb-1">
+                        Clue #6: Hangman
+                    </h1>
+                    <p id="game-subtitle" class="text-sm text-slate-300">
+                        Guess the secret message before you run out of tries!
+                    </p>
+                </div>
+
+                <!-- Gallows SVG + Remaining Tries -->
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-5 mb-6 bg-black/30 border border-white/10 rounded-2xl p-4">
+                    <svg viewBox="0 0 180 160" class="w-36 h-32 shrink-0 text-yellow-300" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+                        <!-- Gallows -->
+                        <line x1="20" y1="145" x2="110" y2="145" stroke="#94a3b8" />
+                        <line x1="50" y1="145" x2="50" y2="20" stroke="#94a3b8" />
+                        <line x1="50" y1="20" x2="120" y2="20" stroke="#94a3b8" />
+                        <line x1="120" y1="20" x2="120" y2="38" stroke="#94a3b8" />
+                        <!-- Hangman Body Parts (revealed on wrong guesses) -->
+                        <circle id="part-0" cx="120" cy="52" r="14" class="hidden" stroke="#fde047" />
+                        <line id="part-1" x1="120" y1="66" x2="120" y2="104" class="hidden" stroke="#fde047" />
+                        <line id="part-2" x1="120" y1="76" x2="98" y2="92" class="hidden" stroke="#fde047" />
+                        <line id="part-3" x1="120" y1="76" x2="142" y2="92" class="hidden" stroke="#fde047" />
+                        <line id="part-4" x1="120" y1="104" x2="102" y2="128" class="hidden" stroke="#fde047" />
+                        <line id="part-5" x1="120" y1="104" x2="138" y2="128" class="hidden" stroke="#fde047" />
+                    </svg>
+                    <div class="text-center sm:text-left">
+                        <p class="text-xs uppercase tracking-widest text-slate-400 mb-1">Guesses Left</p>
+                        <p class="font-vip text-3xl font-bold text-yellow-300">
+                            <span id="lives-count">6</span> <span class="text-base text-slate-400">/ 6</span>
+                        </p>
+                        <p id="status-msg" class="text-xs text-slate-300 mt-1">Click a letter or use your keyboard</p>
+                        <button id="restart-inline-btn" type="button" class="mt-3 text-xs text-yellow-300 hover:text-yellow-200 underline underline-offset-4 cursor-pointer">
+                            Restart Game
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Secret Phrase Slots -->
+                <div id="phrase-display" class="flex flex-wrap items-center justify-center gap-x-5 gap-y-3 mb-7 px-2 min-h-[56px]">
+                    <!-- Populated dynamically -->
+                </div>
+
+                <!-- On-Screen Keyboard -->
+                <div id="keyboard" class="grid grid-cols-7 sm:grid-cols-9 gap-1.5 sm:gap-2">
+                    <!-- Letters A-Z populated dynamically -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Win / Reveal View -->
+        <section id="reveal-card" class="hidden w-full max-w-lg animate-fade-in-up">
+            <div class="rounded-3xl bg-[#101830]/95 border-2 border-yellow-400/50 backdrop-blur-xl shadow-2xl p-8 sm:p-10 text-center">
+                <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-yellow-400/15 border border-yellow-300/40 flex items-center justify-center text-3xl">
+                    💌
+                </div>
+                <p class="text-xs font-vip font-semibold uppercase tracking-[0.22em] text-yellow-300 mb-2">
+                    You Solved It!
+                </p>
+                <h2 id="revealed-phrase" class="font-editorial text-3xl sm:text-4xl font-bold text-white mb-4">
+                    I miss and want you!
+                </h2>
+                <p id="reveal-message" class="text-slate-200 text-base leading-relaxed mb-7">
+                    Congrats!!! You did it! I hope you have the best Christmas ever today. I really miss you honey and I can't wait to see you again soon. I've thought about you every day since we left and there hasn't been a moment that's gone by where my entire heart hasn't missed you and yearned for you. I miss you laugh, your touch, your smile, and most importantly your heart. Thinking about you again today and I will be tomorrow and the day after that and the day after that. I hope you know that. Let's see if you can figure this last one out: "_  l_ve _ou."
+                </p>
+                <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                    <a id="next-link-btn" href="#" target="_blank" rel="noopener noreferrer"
+                        class="hidden px-6 py-3 rounded-xl bg-gradient-to-r from-yellow-400 to-amber-300 hover:from-yellow-300 hover:to-amber-200 text-slate-950 font-bold text-sm transition">
+                        Go to Clue #7 →
+                    </a>
+                    <button id="play-again-btn" type="button"
+                        class="px-6 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-sm transition cursor-pointer">
+                        ↺ Play Again
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Customize Drawer -->
+    <div id="edit-overlay" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm hidden opacity-0 transition-opacity duration-300">
+        <div id="edit-drawer" class="absolute top-0 right-0 h-full w-full max-w-md bg-[#101830] border-l border-yellow-400/25 p-6 flex flex-col translate-x-full transition-transform duration-300 shadow-2xl">
+            <div class="flex items-center justify-between pb-4 border-b border-white/10">
+                <h2 class="text-base font-bold text-white">Customize Clue #6</h2>
+                <button id="close-edit-btn" type="button" class="text-slate-400 hover:text-white text-xl leading-none cursor-pointer">&times;</button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto py-5 space-y-4">
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Page Title</label>
+                    <input id="cfg-title" type="text" class="w-full px-3 py-2 rounded-lg bg-black/40 border border-slate-700 text-sm text-white focus:outline-none focus:border-yellow-400">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Secret Hangman Message</label>
+                    <input id="cfg-phrase" type="text" class="w-full px-3 py-2 rounded-lg bg-black/40 border border-slate-700 text-sm text-white focus:outline-none focus:border-yellow-400">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Extra Note (shown after she wins)</label>
+                    <textarea id="cfg-reveal" rows="3" class="w-full px-3 py-2 rounded-lg bg-black/40 border border-slate-700 text-sm text-white focus:outline-none focus:border-yellow-400"></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Optional Clue #7 Website URL</label>
+                    <input id="cfg-url" type="url" placeholder="https://example.com" class="w-full px-3 py-2 rounded-lg bg-black/40 border border-slate-700 text-sm text-white focus:outline-none focus:border-yellow-400">
+                </div>
+            </div>
+
+            <div class="pt-4 border-t border-white/10 flex gap-3">
+                <button id="reset-btn" type="button" class="px-4 py-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-slate-200 cursor-pointer">
+                    Reset
+                </button>
+                <button id="save-btn" type="button" class="flex-1 py-2.5 rounded-lg bg-yellow-400 hover:bg-yellow-300 text-slate-950 text-sm font-bold cursor-pointer">
+                    Save Changes
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'clue_6_hangman_v1';
+        const DEFAULT_DATA = {
+            title: 'Clue #6: Hangman',
+            phrase: 'I miss and want you!',
+            reveal: 'Congrats!!! You did it! I hope you have the best Christmas ever today. I really miss you honey and I can\'t wait to see you again soon. I\'ve thought about you every day since we left and there hasn\'t been a moment that\'s gone by where my entire heart hasn\'t missed you and yearned for you. I miss you laugh, your touch, your smile, and most importantly your heart. Thinking about you again today and I will be tomorrow and the day after that and the day after that. I hope you know that. Let\'s see if you can figure this last one out: "_  l_ve _ou."',
+            nextUrl: ''
+        };
+
+        const MAX_WRONG = 6;
+        const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+
+        let data = loadData();
+        let guessedLetters = new Set();
+        let wrongGuesses = 0;
+        let gameOver = false;
+
+        // Fireworks state
+        const fwCanvas = document.getElementById('fireworks-canvas');
+        const fwCtx = fwCanvas.getContext('2d');
+        let fwParticles = [];
+        let fwAnimationId = null;
+        let fwLaunchTimer = null;
+        const FW_COLORS = ['#fde047', '#fbbf24', '#f87171', '#34d399', '#38bdf8', '#c084fc', '#fb7185', '#fef08a'];
+
+        function resizeFireworks() {
+            fwCanvas.width = window.innerWidth;
+            fwCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeFireworks);
+
+        function spawnBurst(x, y) {
+            const count = 42 + Math.floor(Math.random() * 24);
+            const color = FW_COLORS[Math.floor(Math.random() * FW_COLORS.length)];
+            for (let i = 0; i < count; i++) {
+                const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.18;
+                const speed = 1.8 + Math.random() * 4.8;
+                fwParticles.push({
+                    x,
+                    y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    alpha: 1,
+                    decay: 0.012 + Math.random() * 0.012,
+                    size: 2 + Math.random() * 2.2,
+                    color
+                });
+            }
+        }
+
+        function animateFireworks() {
+            fwCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height);
+            fwParticles = fwParticles.filter(p => p.alpha > 0.02);
+
+            for (const p of fwParticles) {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.055; // gentle gravity
+                p.vx *= 0.985;
+                p.alpha -= p.decay;
+
+                fwCtx.save();
+                fwCtx.globalAlpha = Math.max(0, p.alpha);
+                fwCtx.fillStyle = p.color;
+                fwCtx.shadowBlur = 10;
+                fwCtx.shadowColor = p.color;
+                fwCtx.beginPath();
+                fwCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                fwCtx.fill();
+                fwCtx.restore();
+            }
+
+            fwAnimationId = requestAnimationFrame(animateFireworks);
+        }
+
+        function startFireworks() {
+            stopFireworks();
+            resizeFireworks();
+            fwCanvas.classList.remove('hidden');
+
+            // Initial celebratory volley
+            spawnBurst(fwCanvas.width * 0.25, fwCanvas.height * 0.3);
+            spawnBurst(fwCanvas.width * 0.75, fwCanvas.height * 0.28);
+            setTimeout(() => spawnBurst(fwCanvas.width * 0.5, fwCanvas.height * 0.22), 250);
+
+            animateFireworks();
+            fwLaunchTimer = setInterval(() => {
+                const x = fwCanvas.width * (0.15 + Math.random() * 0.7);
+                const y = fwCanvas.height * (0.12 + Math.random() * 0.42);
+                spawnBurst(x, y);
+            }, 650);
+        }
+
+        function stopFireworks() {
+            if (fwLaunchTimer) {
+                clearInterval(fwLaunchTimer);
+                fwLaunchTimer = null;
+            }
+            if (fwAnimationId) {
+                cancelAnimationFrame(fwAnimationId);
+                fwAnimationId = null;
+            }
+            fwParticles = [];
+            fwCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height);
+            fwCanvas.classList.add('hidden');
+        }
+
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                return raw ? { ...DEFAULT_DATA, ...JSON.parse(raw) } : { ...DEFAULT_DATA };
+            } catch (e) {
+                return { ...DEFAULT_DATA };
+            }
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+            } catch (e) {
+                // ignore storage errors
+            }
+        }
+
+        function applyData() {
+            document.getElementById('game-title').textContent = data.title;
+            document.getElementById('revealed-phrase').textContent = data.phrase;
+            document.getElementById('reveal-message').textContent = data.reveal;
+
+            const nextBtn = document.getElementById('next-link-btn');
+            if (data.nextUrl && data.nextUrl.trim()) {
+                nextBtn.href = data.nextUrl.trim();
+                nextBtn.classList.remove('hidden');
+            } else {
+                nextBtn.classList.add('hidden');
+            }
+        }
+
+        function startGame() {
+            stopFireworks();
+            guessedLetters = new Set();
+            wrongGuesses = 0;
+            gameOver = false;
+
+            document.getElementById('lives-count').textContent = MAX_WRONG;
+            document.getElementById('status-msg').textContent = 'Click a letter or use your keyboard';
+            document.getElementById('status-msg').className = 'text-xs text-slate-300 mt-1';
+            document.getElementById('reveal-card').classList.add('hidden');
+            document.getElementById('game-card').classList.remove('hidden');
+
+            for (let i = 0; i < MAX_WRONG; i++) {
+                const part = document.getElementById(`part-${i}`);
+                if (part) part.classList.add('hidden');
+            }
+
+            renderPhrase();
+            renderKeyboard();
+        }
+
+        function renderPhrase() {
+            const container = document.getElementById('phrase-display');
+            const words = data.phrase.split(' ');
+            container.innerHTML = words.map(word => {
+                const chars = word.split('').map(ch => {
+                    const upper = ch.toUpperCase();
+                    const isLetter = /^[A-Z]$/.test(upper);
+                    if (!isLetter) {
+                        return `<span class="text-2xl sm:text-3xl font-bold text-yellow-300 px-0.5">${ch}</span>`;
+                    }
+                    const shown = guessedLetters.has(upper) || gameOver ? upper : '';
+                    return `
+                        <span class="inline-flex items-center justify-center w-7 sm:w-8 h-9 sm:h-10 border-b-2 ${shown ? 'border-yellow-300 text-white' : 'border-slate-500 text-transparent'} font-vip text-xl sm:text-2xl font-bold transition-colors">
+                            ${shown}
+                        </span>
+                    `;
+                }).join('');
+                return `<div class="inline-flex items-center gap-1">${chars}</div>`;
+            }).join('');
+        }
+
+        function renderKeyboard() {
+            const kb = document.getElementById('keyboard');
+            kb.innerHTML = '';
+            const upperPhrase = data.phrase.toUpperCase();
+
+            ALPHABET.forEach(letter => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = letter;
+                const isGuessed = guessedLetters.has(letter);
+                const isCorrect = upperPhrase.includes(letter);
+
+                let style = 'bg-white/10 hover:bg-yellow-400/25 border-white/15 text-slate-100 cursor-pointer';
+                if (isGuessed) {
+                    style = isCorrect
+                        ? 'bg-emerald-500/25 border-emerald-400/50 text-emerald-200 cursor-default'
+                        : 'bg-rose-500/20 border-rose-400/30 text-rose-300/60 cursor-default';
+                }
+
+                btn.className = `py-2.5 sm:py-3 rounded-lg border font-vip font-bold text-sm transition ${style}`;
+                btn.disabled = isGuessed || gameOver;
+                btn.addEventListener('click', () => handleGuess(letter));
+                kb.appendChild(btn);
+            });
+        }
+
+        function checkWin() {
+            const letters = data.phrase.toUpperCase().split('').filter(ch => /^[A-Z]$/.test(ch));
+            return letters.every(ch => guessedLetters.has(ch));
+        }
+
+        function handleGuess(letter) {
+            if (gameOver || guessedLetters.has(letter)) return;
+            guessedLetters.add(letter);
+
+            const upperPhrase = data.phrase.toUpperCase();
+            if (!upperPhrase.includes(letter)) {
+                const part = document.getElementById(`part-${wrongGuesses}`);
+                if (part) part.classList.remove('hidden');
+                wrongGuesses++;
+                document.getElementById('lives-count').textContent = Math.max(0, MAX_WRONG - wrongGuesses);
+
+                const card = document.getElementById('game-card');
+                card.classList.remove('animate-shake');
+                void card.offsetWidth;
+                card.classList.add('animate-shake');
+            }
+
+            renderPhrase();
+            renderKeyboard();
+
+            if (checkWin()) {
+                gameOver = true;
+                document.getElementById('status-msg').textContent = 'You got it! Opening message...';
+                document.getElementById('status-msg').className = 'text-xs text-emerald-300 font-semibold mt-1';
+                setTimeout(() => {
+                    document.getElementById('game-card').classList.add('hidden');
+                    document.getElementById('reveal-card').classList.remove('hidden');
+                    startFireworks();
+                }, 700);
+            } else if (wrongGuesses >= MAX_WRONG) {
+                gameOver = true;
+                renderPhrase();
+                document.getElementById('status-msg').textContent = 'Out of tries! Click Restart Game to try again.';
+                document.getElementById('status-msg').className = 'text-xs text-rose-300 font-semibold mt-1';
+            }
+        }
+
+        // Physical keyboard support
+        document.addEventListener('keydown', (e) => {
+            if (document.getElementById('edit-overlay').classList.contains('hidden') === false) return;
+            const key = e.key.toUpperCase();
+            if (/^[A-Z]$/.test(key)) handleGuess(key);
+        });
+
+        document.getElementById('restart-inline-btn').addEventListener('click', startGame);
+        document.getElementById('play-again-btn').addEventListener('click', startGame);
+
+        // Customize drawer
+        const overlay = document.getElementById('edit-overlay');
+        const drawer = document.getElementById('edit-drawer');
+
+        function openDrawer() {
+            document.getElementById('cfg-title').value = data.title;
+            document.getElementById('cfg-phrase').value = data.phrase;
+            document.getElementById('cfg-reveal').value = data.reveal;
+            document.getElementById('cfg-url').value = data.nextUrl;
+            overlay.classList.remove('hidden');
+            requestAnimationFrame(() => {
+                overlay.classList.remove('opacity-0');
+                drawer.classList.remove('translate-x-full');
+            });
+        }
+
+        function closeDrawer() {
+            overlay.classList.add('opacity-0');
+            drawer.classList.add('translate-x-full');
+            setTimeout(() => overlay.classList.add('hidden'), 300);
+        }
+
+        document.getElementById('open-edit-btn').addEventListener('click', openDrawer);
+        document.getElementById('close-edit-btn').addEventListener('click', closeDrawer);
+        overlay.addEventListener('click', (e) => { if (e.target === overlay) closeDrawer(); });
+
+        document.getElementById('save-btn').addEventListener('click', () => {
+            data = {
+                title: document.getElementById('cfg-title').value.trim() || DEFAULT_DATA.title,
+                phrase: document.getElementById('cfg-phrase').value.trim() || DEFAULT_DATA.phrase,
+                reveal: document.getElementById('cfg-reveal').value.trim() || DEFAULT_DATA.reveal,
+                nextUrl: document.getElementById('cfg-url').value.trim()
+            };
+            saveData();
+            applyData();
+            startGame();
+            closeDrawer();
+        });
+
+        document.getElementById('reset-btn').addEventListener('click', () => {
+            data = { ...DEFAULT_DATA };
+            saveData();
+            applyData();
+            startGame();
+            openDrawer();
+        });
+
+        applyData();
+        startGame();
+    </script>
+</body>
+</html>
